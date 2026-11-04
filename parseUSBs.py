@@ -43,7 +43,7 @@
 ## Does not detect or clean dirty event logs
 
 # Importing libraries
-import sys, os, stat, ctypes, platform, base64, time, subprocess
+import sys, os, stat, ctypes, platform, base64, time, subprocess, uuid
 import Evtx.Evtx as evtx
 import LnkParse3
 from xml.dom import minidom
@@ -62,6 +62,7 @@ class DeviceConnection:
 		self.connectionType = ""
 		self.volumeLabel = ""
 		self.volumeSerial = ""
+		self.volumeGUID = ""
 		self.filesystem = ""
 		self.partStyle = ""
 		self.volumeCount = ""
@@ -116,7 +117,7 @@ class ExternalDevice:
 
 #Function to display tool, header
 def printHeader() -> None:
-	print("parseUSBs version 1.9")
+	print("parseUSBs version 2.0")
 	print("Registry parser, to extract USB connection artifacts from registry hives, event logs and LNK files")
 	print("Author: Kathryn Hedley, khedley@khyrenz.com")
 	print("Copyright 2026 Kathryn Hedley, Khyrenz Ltd")
@@ -170,8 +171,8 @@ def outputCSV(dev: list[ExternalDevice], outfile: str) -> None:
 	else:
 		of = open(outfile, "w")
 		
-		of.write('Value:,DeviceFriendlyName,iSerialNumber(|otherSerialNumbers),DiskID,FirstConnected,LastConnected,LastRemoved,OtherConnections,OtherDisconnections,LastDriveLetter,VolumeName,VolumeSerials,UserAccounts\n')
-		of.write('Source:,USBSTOR-FriendlyName,USBSTOR/EventLogs,SCSI,USBSTOR-0064,USBSTOR-0066,USBSTOR-0067,SOFTWARE-VolumeInfoCache/Microsoft-Windows-Partition%4Diagnostic.evtx,Microsoft-Windows-Partition%4Diagnostic.evtx,SYSTEM-MountedDevices/SOFTWARE-Windows Portable Devices,SOFTWARE-VolumeInfoCache/SOFTWARE-Windows Portable Devices,Microsoft-Windows-Partition%4Diagnostic.evtx,NTUSER-MountPoints2\n')
+		of.write('Value:,DeviceFriendlyName,iSerialNumber(|otherSerialNumbers),DiskID,FirstConnected,LastConnected,LastRemoved,OtherConnections,OtherDisconnections,LastDriveLetter,VolumeName,VolumeSerials,VolumeGUIDs,UserAccounts\n')
+		of.write('Source:,USBSTOR-FriendlyName,USBSTOR/EventLogs,SCSI,USBSTOR-0064,USBSTOR-0066,USBSTOR-0067,SOFTWARE-VolumeInfoCache/Microsoft-Windows-Partition%4Diagnostic.evtx,Microsoft-Windows-Partition%4Diagnostic.evtx,SYSTEM-MountedDevices/SOFTWARE-Windows Portable Devices,SOFTWARE-VolumeInfoCache/SOFTWARE-Windows Portable Devices,Microsoft-Windows-Partition%4Diagnostic.evtx,Microsoft-Windows-Partition%4Diagnostic.evtx,NTUSER-MountPoints2\n')
 		
 		for khyd in dev:
 			uacc=""
@@ -195,6 +196,7 @@ def outputCSV(dev: list[ExternalDevice], outfile: str) -> None:
 					else:
 						dconn += "|"+khydcn.time
 			vsns=""
+			vguids=""
 			for khyvs in khyd.connections:
 				if khyvs.volumeSerial != "":
 					if vsns == "":
@@ -204,12 +206,19 @@ def outputCSV(dev: list[ExternalDevice], outfile: str) -> None:
 						#Deduplicating results:
 						if khyvs.volumeSerial not in vsns:
 							vsns += " | " + khyvs.volumeSerial + " (" + khyvs.partStyle + ";" + khyvs.filesystem + ")"
+				if khyvs.volumeGUID != "":
+					if vguids == "":
+						vguids += khyvs.volumeGUID
+					else:
+						#Deduplicating results:
+						if khyvs.volumeGUID not in vguids:
+							vguids += " | " + khyvs.volumeGUID
 			dsns=khyd.iSerialNumber
 			for khyds in khyd.altSerials:
 				if khyds != "":
 					dsns += "|"+khyds
 					
-			of.write(','+str(khyd.name)+','+dsns+','+str(khyd.diskId)+','+khyd.firstConnected+','+khyd.lastConnected+','+khyd.lastRemoved+','+oconn+','+dconn+','+str(khyd.lastDriveLetter)+','+str(khyd.volumeName)+','+vsns+','+uacc+"\n") 
+			of.write(','+str(khyd.name)+','+dsns+','+str(khyd.diskId)+','+khyd.firstConnected+','+khyd.lastConnected+','+khyd.lastRemoved+','+oconn+','+dconn+','+str(khyd.lastDriveLetter)+','+str(khyd.volumeName)+','+vsns+','+vguids+','+uacc+"\n") 
 		of.close()
 
 # Function to output parsed device data as Key/Value pairs
@@ -238,6 +247,8 @@ def outputKV(dev: list[ExternalDevice]) -> None:
 			for khycn in khyd.connections:
 				if khycn.volumeSerial != "":
 					print("VSN:", str(khycn.volumeSerial) + " (" + str(khycn.partStyle) + ", " + str(khycn.filesystem) + ")")
+				if khycn.volumeGUID != "":
+					print("Volume GUID:", str(khycn.volumeGUID))
 			for khyu in khyd.userAccounts:
 				print("User Account:", khyu)
 			print()
@@ -248,18 +259,18 @@ def outputTimeline(kdevs: list[ExternalDevice], outf: str) -> None:
 		of = open(outf, "w")
 		
 		#Writing out column headers
-		of.write('Timestamp,Type,DeviceFriendlyName,iSerialNumber,DiskID,DriveLetter,VolumeName,VolumeSerial,PartitionStyle,Filesystem,VolumeCount,FormatMethod, DeviceSize,SafelyEjected\n')
+		of.write('Timestamp,Type,DeviceFriendlyName,iSerialNumber,DiskID,DriveLetter,VolumeName,VolumeSerial,VolumeGUID,PartitionStyle,Filesystem,VolumeCount,FormatMethod, DeviceSize,SafelyEjected\n')
 		
 		for kdv in kdevs:	
 			for kdc in kdv.connections:
 				if timesInRange(kdc.time, kdv.firstConnected, 1) and str(kdc.connectionType) == "Connect":
-					of.write(kdv.firstConnected+",First Connect,"+str(kdv.name)+","+str(kdv.iSerialNumber)+","+str(kdv.diskId)+","+str(kdc.driveLetter)+","+str(kdc.volumeLabel)+","+str(kdc.volumeSerial)+","+str(kdc.partStyle)+","+str(kdc.filesystem)+","+str(kdc.volumeCount)+","+(kdc.formatMethod)+","+str(kdc.deviceSize)+","+str(kdc.ejected)+"\n")
+					of.write(kdv.firstConnected+",First Connect,"+str(kdv.name)+","+str(kdv.iSerialNumber)+","+str(kdv.diskId)+","+str(kdc.driveLetter)+","+str(kdc.volumeLabel)+","+str(kdc.volumeSerial)+","+str(kdc.volumeGUID)+","+str(kdc.partStyle)+","+str(kdc.filesystem)+","+str(kdc.volumeCount)+","+(kdc.formatMethod)+","+str(kdc.deviceSize)+","+str(kdc.ejected)+"\n")
 				elif kdv.lastConnected != "" and timesInRange(kdc.time, kdv.lastConnected, 1) and str(kdc.connectionType) == "Connect":
-					of.write(kdv.lastConnected+",Last Connect,"+str(kdv.name)+","+str(kdv.iSerialNumber)+","+str(kdv.diskId)+","+str(kdc.driveLetter)+","+str(kdc.volumeLabel)+","+str(kdc.volumeSerial)+","+str(kdc.partStyle)+","+str(kdc.filesystem)+","+str(kdc.volumeCount)+","+(kdc.formatMethod)+","+str(kdc.deviceSize)+","+str(kdc.ejected)+"\n")
+					of.write(kdv.lastConnected+",Last Connect,"+str(kdv.name)+","+str(kdv.iSerialNumber)+","+str(kdv.diskId)+","+str(kdc.driveLetter)+","+str(kdc.volumeLabel)+","+str(kdc.volumeSerial)+","+str(kdc.volumeGUID)+","+str(kdc.partStyle)+","+str(kdc.filesystem)+","+str(kdc.volumeCount)+","+(kdc.formatMethod)+","+str(kdc.deviceSize)+","+str(kdc.ejected)+"\n")
 				elif kdv.lastRemoved != "" and timesInRange(kdc.time, kdv.lastRemoved, 1) and str(kdc.connectionType) == "Disconnect":
-					of.write(kdv.lastRemoved+",Last Disconnect,"+str(kdv.name)+","+str(kdv.iSerialNumber)+","+str(kdv.diskId)+","+str(kdc.driveLetter)+","+str(kdc.volumeLabel)+","+str(kdc.volumeSerial)+","+str(kdc.partStyle)+","+str(kdc.filesystem)+","+str(kdc.volumeCount)+","+(kdc.formatMethod)+","+str(kdc.deviceSize)+","+str(kdc.ejected)+"\n")
+					of.write(kdv.lastRemoved+",Last Disconnect,"+str(kdv.name)+","+str(kdv.iSerialNumber)+","+str(kdv.diskId)+","+str(kdc.driveLetter)+","+str(kdc.volumeLabel)+","+str(kdc.volumeSerial)+","+str(kdc.volumeGUID)+","+str(kdc.partStyle)+","+str(kdc.filesystem)+","+str(kdc.volumeCount)+","+(kdc.formatMethod)+","+str(kdc.deviceSize)+","+str(kdc.ejected)+"\n")
 				else:
-					of.writelines(kdc.time+","+str(kdc.connectionType)+","+str(kdv.name)+","+str(kdv.iSerialNumber)+","+str(kdv.diskId)+","+str(kdc.driveLetter)+","+str(kdc.volumeLabel)+","+str(kdc.volumeSerial)+","+str(kdc.partStyle)+","+str(kdc.filesystem)+","+str(kdc.volumeCount)+","+(kdc.formatMethod)+","+str(kdc.deviceSize)+","+str(kdc.ejected)+"\n")
+					of.writelines(kdc.time+","+str(kdc.connectionType)+","+str(kdv.name)+","+str(kdv.iSerialNumber)+","+str(kdv.diskId)+","+str(kdc.driveLetter)+","+str(kdc.volumeLabel)+","+str(kdc.volumeSerial)+","+str(kdc.volumeGUID)+","+str(kdc.partStyle)+","+str(kdc.filesystem)+","+str(kdc.volumeCount)+","+(kdc.formatMethod)+","+str(kdc.deviceSize)+","+str(kdc.ejected)+"\n")
 		of.close()
 	
 # Function to check if iSerialNumber in array of ExternalDevice objects
@@ -358,9 +369,18 @@ def inLinux(volp: str) -> bool:
 	
 	# Default to False
 	return False
-		
+
+#Function to check for BitLocker VBR
+def isBitLockerVbr(khexvbr: str) -> str:
+	#Check VBR signature for BitLocker's '-FVE-FS-'
+	fstype=hexToText(khexvbr[6:22])
+	if fstype.startswith("-FVE-FS-"):
+		return True
+	else:
+		return False
+	
 # Function to get filesystem type from hex VBR
-def getFSFromVbr(khexvbr: str) -> str:
+def getFSFromVbr(khexvbr: str) -> str:	
 	#Get FAT32 filesystem standard filesystem type label
 	fstype=hexToText(khexvbr[164:180])
 	if fstype.startswith("FAT"):
@@ -372,6 +392,16 @@ def getFSFromVbr(khexvbr: str) -> str:
 		return "exFAT"
 	elif fstype.startswith("NTFS"):
 		return "NTFS"
+	
+	#Otherwise, where BitLocker is in use, use offsets with known values for set FS types as OEM label overwritten
+	if isBitLockerVbr(khexvbr):
+		khxval1=khexvbr[22:30]
+		khxval2=khexvbr[32:34]
+		if khxval1 == "00000000" and khxval2 == "00" :
+			return "exFAT"
+		elif khxval1 != "00000000" and khxval2 == "00" :
+			return "NTFS"
+	
 	return ""
 
 # Function to get VSN from VBR depending on filesystem type offset
@@ -393,6 +423,11 @@ def getVsnFromVbr(khexvbr: str) -> str:
 		return(flipEndianness(khyvsn)) #+" (" +kfstype+")")
 	else:
 		return ""
+
+#Function to convert hex to guid
+def getGuidFromVbr(khexvbr: str) -> str:
+	khexguid=khexvbr[320:352]
+	return str(uuid.UUID(bytes_le=bytes.fromhex(khexguid))).upper()
 
 # Function to use OEM name from hex VBR to try & determine how the volume was formatted, if possible
 def getOEMFromVbr(kyhexvbr: str) -> str:
@@ -470,7 +505,6 @@ def convertTimestamp(khyts: str) -> datetime:
 		#No timezone in string
 		return datetime.strptime(khyts,'%Y-%m-%d %H:%M:%S.%f').replace(tzinfo=timezone.utc).isoformat()
 	return ""   
-
 
 ### ---MAIN function--- ###
 if __name__ == "__main__":
@@ -864,6 +898,12 @@ if __name__ == "__main__":
 									vfs=getFSFromVbr(hexvbr)
 									vsn=getVsnFromVbr(hexvbr)
 									vfm=getOEMFromVbr(hexvbr)
+									volguid=""
+
+									if isBitLockerVbr(hexvbr):
+										vfs = vfs + " (BitLocker)"
+										volguid=getGuidFromVbr(hexvbr)
+
 									#Only USB connection EID 1006 events log the VBR, not disconnection events
 									connect=True
 								except:
@@ -897,6 +937,8 @@ if __name__ == "__main__":
 												exists=True
 												if dc.volumeSerial == "":
 													dc.volumeSerial = vsn
+												if dc.volumeGUID == "":
+													dc.volumeGUID == volguid
 												if dc.filesystem == "":
 													dc.filesystem = vfs
 												if dc.formatMethod == "":
@@ -910,6 +952,7 @@ if __name__ == "__main__":
 											dc.time = isoETime
 											dc.connectionType = "Connect"
 											dc.volumeSerial = vsn
+											dc.volumeGUID = volguid
 											dc.filesystem = vfs
 											dc.formatMethod = vfm
 											dc.partStyle = partStyle
