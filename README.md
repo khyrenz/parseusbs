@@ -1,5 +1,5 @@
 # parseusbs
-parseUSBs version 2.0
+parseUSBs version 2.1
 Parses USB connection artifacts from a mounted Windows volume or offline Registry hives  
 
 Registry parser, to extract USB connection artefacts from SYSTEM, SOFTWARE, and NTUSER.dat hives as well as custom event logs and LNK files (only to get drive letters) if running against a mounted Windows volume or mounted KAPE triage image of a Windows system  
@@ -32,7 +32,7 @@ Runs in Python3 using the following libraries:
 >  Event ID 1006 in Microsoft-Windows-Partition%4Diagnostic.evtx  
 >  Event ID 1001 in Microsoft-Windows-Storsvc%4Diagnostic.evtx  
 
-**Parses all user account's LNK files, to extract drive letters for objects opened after the closest connection time to the object access/creation** 
+**Parses all user account's LNK files, to extract drive letters for objects opened when a USB with a matching VSN was connected** 
 
 
 **Bypasses Windows permission errors on a mounted volume using chmod**  

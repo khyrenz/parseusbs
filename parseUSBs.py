@@ -117,7 +117,7 @@ class ExternalDevice:
 
 #Function to display tool, header
 def printHeader() -> None:
-	print("parseUSBs version 2.0")
+	print("parseUSBs version 2.1")
 	print("Registry parser, to extract USB connection artifacts from registry hives, event logs and LNK files")
 	print("Author: Kathryn Hedley, khedley@khyrenz.com")
 	print("Copyright 2026 Kathryn Hedley, Khyrenz Ltd")
@@ -172,7 +172,7 @@ def outputCSV(dev: list[ExternalDevice], outfile: str) -> None:
 		of = open(outfile, "w")
 		
 		of.write('Value:,DeviceFriendlyName,iSerialNumber(|otherSerialNumbers),DiskID,FirstConnected,LastConnected,LastRemoved,OtherConnections,OtherDisconnections,LastDriveLetter,VolumeName,VolumeSerials,VolumeGUIDs,UserAccounts\n')
-		of.write('Source:,USBSTOR-FriendlyName,USBSTOR/EventLogs,SCSI,USBSTOR-0064,USBSTOR-0066,USBSTOR-0067,SOFTWARE-VolumeInfoCache/Microsoft-Windows-Partition%4Diagnostic.evtx,Microsoft-Windows-Partition%4Diagnostic.evtx,SYSTEM-MountedDevices/SOFTWARE-Windows Portable Devices,SOFTWARE-VolumeInfoCache/SOFTWARE-Windows Portable Devices,Microsoft-Windows-Partition%4Diagnostic.evtx,Microsoft-Windows-Partition%4Diagnostic.evtx,NTUSER-MountPoints2\n')
+		of.write('Source:,USBSTOR-FriendlyName,USBSTOR/EventLogs,SCSI,USBSTOR-0065,USBSTOR-0066,USBSTOR-0067,SOFTWARE-VolumeInfoCache/Microsoft-Windows-Partition%4Diagnostic.evtx,Microsoft-Windows-Partition%4Diagnostic.evtx,SYSTEM-MountedDevices/SOFTWARE-Windows Portable Devices,SOFTWARE-VolumeInfoCache/SOFTWARE-Windows Portable Devices,Microsoft-Windows-Partition%4Diagnostic.evtx,Microsoft-Windows-Partition%4Diagnostic.evtx,NTUSER-MountPoints2\n')
 		
 		for khyd in dev:
 			uacc=""
@@ -263,14 +263,7 @@ def outputTimeline(kdevs: list[ExternalDevice], outf: str) -> None:
 		
 		for kdv in kdevs:	
 			for kdc in kdv.connections:
-				if timesInRange(kdc.time, kdv.firstConnected, 1) and str(kdc.connectionType) == "Connect":
-					of.write(kdv.firstConnected+",First Connect,"+str(kdv.name)+","+str(kdv.iSerialNumber)+","+str(kdv.diskId)+","+str(kdc.driveLetter)+","+str(kdc.volumeLabel)+","+str(kdc.volumeSerial)+","+str(kdc.volumeGUID)+","+str(kdc.partStyle)+","+str(kdc.filesystem)+","+str(kdc.volumeCount)+","+(kdc.formatMethod)+","+str(kdc.deviceSize)+","+str(kdc.ejected)+"\n")
-				elif kdv.lastConnected != "" and timesInRange(kdc.time, kdv.lastConnected, 1) and str(kdc.connectionType) == "Connect":
-					of.write(kdv.lastConnected+",Last Connect,"+str(kdv.name)+","+str(kdv.iSerialNumber)+","+str(kdv.diskId)+","+str(kdc.driveLetter)+","+str(kdc.volumeLabel)+","+str(kdc.volumeSerial)+","+str(kdc.volumeGUID)+","+str(kdc.partStyle)+","+str(kdc.filesystem)+","+str(kdc.volumeCount)+","+(kdc.formatMethod)+","+str(kdc.deviceSize)+","+str(kdc.ejected)+"\n")
-				elif kdv.lastRemoved != "" and timesInRange(kdc.time, kdv.lastRemoved, 1) and str(kdc.connectionType) == "Disconnect":
-					of.write(kdv.lastRemoved+",Last Disconnect,"+str(kdv.name)+","+str(kdv.iSerialNumber)+","+str(kdv.diskId)+","+str(kdc.driveLetter)+","+str(kdc.volumeLabel)+","+str(kdc.volumeSerial)+","+str(kdc.volumeGUID)+","+str(kdc.partStyle)+","+str(kdc.filesystem)+","+str(kdc.volumeCount)+","+(kdc.formatMethod)+","+str(kdc.deviceSize)+","+str(kdc.ejected)+"\n")
-				else:
-					of.writelines(kdc.time+","+str(kdc.connectionType)+","+str(kdv.name)+","+str(kdv.iSerialNumber)+","+str(kdv.diskId)+","+str(kdc.driveLetter)+","+str(kdc.volumeLabel)+","+str(kdc.volumeSerial)+","+str(kdc.volumeGUID)+","+str(kdc.partStyle)+","+str(kdc.filesystem)+","+str(kdc.volumeCount)+","+(kdc.formatMethod)+","+str(kdc.deviceSize)+","+str(kdc.ejected)+"\n")
+				of.writelines(kdc.time+","+str(kdc.connectionType)+","+str(kdv.name)+","+str(kdv.iSerialNumber)+","+str(kdv.diskId)+","+str(kdc.driveLetter)+","+str(kdc.volumeLabel)+","+str(kdc.volumeSerial)+","+str(kdc.volumeGUID)+","+str(kdc.partStyle)+","+str(kdc.filesystem)+","+str(kdc.volumeCount)+","+(kdc.formatMethod)+","+str(kdc.deviceSize)+","+str(kdc.ejected)+"\n")
 		of.close()
 	
 # Function to check if iSerialNumber in array of ExternalDevice objects
@@ -665,10 +658,34 @@ if __name__ == "__main__":
 				newDev.iSerialNumber = removeAmpEnd(kusbstorsnkey.name)
 				
 				#Get device timestamps (if present)
-				newDev.firstConnected = getTime(SYSTEM, "SYSTEM\\" + khycurrentcontrolset + "\\Enum\\USBSTOR\\" + kusbstorkey.name + "\\" + kusbstorsnkey.name + "\\Properties\\{83da6326-97a6-4088-9453-a1923f573b29}\\0064")
+				newDev.firstConnected = getTime(SYSTEM, "SYSTEM\\" + khycurrentcontrolset + "\\Enum\\USBSTOR\\" + kusbstorkey.name + "\\" + kusbstorsnkey.name + "\\Properties\\{83da6326-97a6-4088-9453-a1923f573b29}\\0065")
 				newDev.lastConnected = getTime(SYSTEM, "SYSTEM\\" + khycurrentcontrolset + "\\Enum\\USBSTOR\\" + kusbstorkey.name + "\\" + kusbstorsnkey.name + "\\Properties\\{83da6326-97a6-4088-9453-a1923f573b29}\\0066")
 				newDev.lastRemoved = getTime(SYSTEM, "SYSTEM\\" + khycurrentcontrolset + "\\Enum\\USBSTOR\\" + kusbstorkey.name + "\\" + kusbstorsnkey.name + "\\Properties\\{83da6326-97a6-4088-9453-a1923f573b29}\\0067")
-				
+
+				#Adding connection events to device
+				#Checking if first & last connect events within 2 secs of each other, so only connect event
+				if newDev.firstConnected and newDev.lastConnected and (timesInRange(newDev.firstConnected, newDev.lastConnected, 2)):
+					dco = DeviceConnection()
+					dco.time = newDev.firstConnected
+					dco.connectionType = "First and Last Connect"
+					newDev.addConnection(dco)
+				else:
+					if newDev.firstConnected:
+						dc1 = DeviceConnection()
+						dc1.time = newDev.firstConnected
+						dc1.connectionType = "First Connect"
+						newDev.addConnection(dc1)
+					if newDev.lastConnected:
+						dc2 = DeviceConnection()
+						dc2.time = newDev.lastConnected
+						dc2.connectionType = "Last Connect"
+						newDev.addConnection(dc2)
+				if newDev.lastRemoved:
+					dc3 = DeviceConnection()
+					dc3.time = newDev.lastRemoved
+					dc3.connectionType = "Last Disconnect"
+					newDev.addConnection(dc3)
+
 				#Adding device to array if serial number not blank
 				if newDev.iSerialNumber:
 					devices.append(newDev)
@@ -705,10 +722,34 @@ if __name__ == "__main__":
 									khyzDev.setDiskId(SYSTEM.get_key("SYSTEM\\" + khycurrentcontrolset + "\\Enum\\SCSI\\" + kscsikey.name + "\\" + kscsisubkey.name + "\\Device Parameters\\Partmgr").get_value('DiskId'))
 									
 									#Get device timestamps (if present)
-									khyzDev.firstConnected = getTime(SYSTEM, "SYSTEM\\" + khycurrentcontrolset + "\\Enum\\SCSI\\" + kscsikey.name + "\\" + kscsisubkey.name + "\\Properties\\{83da6326-97a6-4088-9453-a1923f573b29}\\0064")
+									khyzDev.firstConnected = getTime(SYSTEM, "SYSTEM\\" + khycurrentcontrolset + "\\Enum\\SCSI\\" + kscsikey.name + "\\" + kscsisubkey.name + "\\Properties\\{83da6326-97a6-4088-9453-a1923f573b29}\\0065")
 									khyzDev.lastConnected = getTime(SYSTEM, "SYSTEM\\" + khycurrentcontrolset + "\\Enum\\SCSI\\" + kscsikey.name + "\\" + kscsisubkey.name + "\\Properties\\{83da6326-97a6-4088-9453-a1923f573b29}\\0066")
 									khyzDev.lastRemoved = getTime(SYSTEM, "SYSTEM\\" + khycurrentcontrolset + "\\Enum\\SCSI\\" + kscsikey.name + "\\" + kscsisubkey.name + "\\Properties\\{83da6326-97a6-4088-9453-a1923f573b29}\\0067")
-									
+
+									#Adding connection events to device
+									#Checking if first & last connect events within 2 secs of each other, so only connect event
+									if newDev.firstConnected and newDev.lastConnected and (timesInRange(newDev.firstConnected, newDev.lastConnected, 2)):
+										dco = DeviceConnection()
+										dco.time = newDev.firstConnected
+										dco.connectionType = "First and Last Connect"
+										newDev.addConnection(dco)
+									else:
+										if newDev.firstConnected:
+											dc1 = DeviceConnection()
+											dc1.time = newDev.firstConnected
+											dc1.connectionType = "First Connect"
+											newDev.addConnection(dc1)
+										if newDev.lastConnected:
+											dc2 = DeviceConnection()
+											dc2.time = newDev.lastConnected
+											dc2.connectionType = "Last Connect"
+											newDev.addConnection(dc2)
+									if newDev.lastRemoved:
+										dc3 = DeviceConnection()
+										dc3.time = newDev.lastRemoved
+										dc3.connectionType = "Last Disconnect"
+										newDev.addConnection(dc3)
+
 						#Adding device to array if serial number is not blank & not already in array
 						if khyzDev.iSerialNumber and not snInDevArray(khyzDev.iSerialNumber, devices):
 							devices.append(khyzDev)
@@ -717,47 +758,68 @@ if __name__ == "__main__":
 	except RegistryKeyNotFoundException:
 		print(f"Key not found: {usbkhypath} - parsing skipped")
 		
-	# Iterating over SYSTEM\MountedDevices key to determine last mounted drive letters...
+	# Iterating over SYSTEM\MountedDevices key to determine last mounted drive letters
 	mdlkhypath = "SYSTEM\\MountedDevices"
 	try:
 		mdlkhy = SYSTEM.get_key(mdlkhypath)
-		for kmdval in mdlkhy.get_values():
-			if kmdval.name.startswith('\\DosDevices\\\\'):		
-				try:
-					khexmd=hexlify(kmdval.value)
-					for d in devices:
-						khexsn=bytes(d.iSerialNumber.encode('utf-16le').hex(), 'utf8')
-						if khexsn in khexmd: 
-							#Last drive letter found - add to devices info
-							d.setLastDriveLetter(kmdval.name[-2:]+'\\')
-				except:
-					#empty value
-					continue
-			
-			#Extracting disk GUID values to search NTUSER hive, only if NTUSER.dat hive provided & valid
-			if ntuflag:
-				if kmdval.name.startswith('\\??\\Volume{'):
+		if mdlkhy:
+			for kmdval in mdlkhy.get_values():
+				if kmdval.name and kmdval.name.startswith('\\DosDevices\\'):	
 					try:
-						khexmd=hexlify(kmdval.value)
-						for d in devices:
-							khexsn=bytes(d.iSerialNumber.encode('utf-16le').hex(), 'utf8')
-							if khexsn in khexmd: 
-								#Disk GUID found - compare against NTUSER hive
-								diskGuid=kmdval.name[-38:]
+						if kmdval.value is not None:
+							khexmd=hexlify(kmdval.value).decode('ascii')
+							
+							for d in devices:
+								khexsn=d.iSerialNumber.encode('utf-16le').hex()
 								
-								#Iterating NTUSER.DAT hives
-								for NTU in NTUSER:
-									#Getting user account name from NTUSER.DAT\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders\Desktop
-									kusername=NTU.get_key('NTUSER.DAT\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Shell Folders').get_value('Desktop')
+								if khexsn in khexmd: 
+									#Last drive letter found - add to devices info
+									dl = kmdval.name[-2:] + '\\'
+									d.setLastDriveLetter(dl)
 									
-									#Output is of format C:\Users\<user>\Desktop -> extracting username
-									kusername=kusername.split('\\')[2]
-									
-									#Checking NTUSER.DAT\Software\Microsoft\Windows\CurrentVersion\Explorer\MountPoints2 for disk GUID
-									for khymp in NTU.get_key('NTUSER.DAT\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MountPoints2').iter_subkeys():
-										if khymp.name == diskGuid:
-											d.addUser(kusername)
+									#Looking for last connect event from registry to add drive letter to (if not there already)
+									for c in d.getConnections():
+										if "connect" in c.connectionType.lower() and "last" in c.connectionType.lower() and c.driveLetter == "":
+											c.driveLetter = dl
 											break
+					except Exception as e:
+						print(f"Error processing DosDevices values in MountedDevices: {e}")
+						continue
+				
+				#Extracting volume GUID values to add to output and to search NTUSER hive
+				if kmdval.name and kmdval.name.startswith('\\??\\Volume{'):
+					volguid=kmdval.name[-37:]
+					volguid=volguid[:-1]
+					
+					try:
+						if kmdval.value is not None:
+							khexmd=hexlify(kmdval.value).decode('ascii')
+
+							for d in devices:
+								khexsn=d.iSerialNumber.encode('utf-16le').hex()
+								
+								if khexsn in khexmd: 
+									#Volume GUID found
+									#Looking for last connect event from registry to add volume GUID to (if not there already)
+									for cn in d.getConnections():
+										if "connect" in cn.connectionType.lower() and "last" in cn.connectionType.lower() and cn.volumeGUID == "":
+											cn.volumeGUID = volguid + " (Win)"
+											break
+									
+									#Iterating NTUSER.DAT hives, only if NTUSER.dat hive provided & valid
+									if ntuflag:
+										for NTU in NTUSER:
+											#Getting user account name from NTUSER.DAT\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders\Desktop
+											kusername=NTU.get_key('NTUSER.DAT\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Shell Folders').get_value('Desktop')
+											
+											#Output is of format C:\Users\<user>\Desktop -> extracting username
+											kusername=kusername.split('\\')[2]
+											
+											#Checking NTUSER.DAT\Software\Microsoft\Windows\CurrentVersion\Explorer\MountPoints2 for disk GUID
+											for khymp in NTU.get_key('NTUSER.DAT\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MountPoints2').iter_subkeys():
+												if volguid in khymp.name:
+													d.addUser(kusername)
+													break
 					except:
 						#empty value
 						continue
@@ -777,8 +839,17 @@ if __name__ == "__main__":
 						#Drive letter, not volume name - add to devices info if not already added
 						if kdev.lastDriveLetter == "":
 							kdev.setLastDriveLetter(volName)
+						for con in kdev.getConnections():
+							#Adding drive letter to last connection event for device
+							if "connect" in con.connectionType.lower() and "last" in con.connectionType.lower() and con.driveLetter == "":
+								con.driveLetter = volName
 					else: #Volume name
 						kdev.setVolumeName(volName)
+						for con in kdev.getConnections():
+							#Adding volume label to last connection event for device
+							if "connect" in con.connectionType.lower() and "last" in con.connectionType.lower() and con.volumeLabel == "":
+								con.volumeName = volName
+
 				elif kdev.getDiskId().lower() and kdev.getDiskId().lower() in kwpdkey.name.lower():
 					#Match to USB device on Disk ID (SCSI)
 					volName = kwpdkey.get_value('FriendlyName')
@@ -786,8 +857,16 @@ if __name__ == "__main__":
 						#Drive letter, not volume name - add to devices info if not already added
 						if kdev.lastDriveLetter == "":
 							kdev.setLastDriveLetter(volName)
+							for con in kdev.getConnections():
+								#Adding drive letter to last connection event for device
+								if "connect" in con.connectionType.lower() and "last" in con.connectionType.lower() and con.driveLetter == "":
+									con.driveLetter = volName
 					else: #Volume name
 						kdev.setVolumeName(volName)
+						for con in kdev.getConnections():
+							#Adding volume label to last connection event for device
+							if "connect" in con.connectionType.lower() and "last" in con.connectionType.lower() and con.volumeLabel == "":
+								con.volumeName = volName
 	except RegistryKeyNotFoundException:
 		print(f"Key not found: {wpdkhypath} - parsing skipped")
 	 
@@ -812,9 +891,17 @@ if __name__ == "__main__":
 						#Drive letter, not volume name - add to devices info if not already added
 						if kdev.lastDriveLetter == "":
 							kdev.setLastDriveLetter(volName)
+							for con in kdev.getConnections():
+								#Adding drive letter to last connection event for device
+								if "connect" in con.connectionType.lower() and "last" in con.connectionType.lower() and con.driveLetter == "":
+									con.driveLetter = volName
 					else: #Volume name
 						if kdev.volumeName == "":
 							kdev.setVolumeName(volName)
+							for con in kdev.getConnections():
+								#Adding volume label to last connection event for device
+								if "connect" in con.connectionType.lower() and "last" in con.connectionType.lower() and con.volumeLabel == "":
+									con.voluemName = volName
 				elif kdid != "" and kdev.getDiskId().lower() and kdev.getDiskId().lower() in kdid.lower():
 					#Match to USB device on Disk ID (SCSI)
 					volName = kkwpdkey.get_value('FriendlyName')
@@ -822,9 +909,17 @@ if __name__ == "__main__":
 						#Drive letter, not volume name - add to devices info if not already added
 						if kdev.lastDriveLetter == "":
 							kdev.setLastDriveLetter(volName)
+							for con in kdev.getConnections():
+								#Adding drive letter to last connection event for device
+								if "connect" in con.connectionType.lower() and "last" in con.connectionType.lower() and con.driveLetter == "":
+									con.driveLetter = volName
 					else: #Volume name
 						if kdev.volumeName == "":
 							kdev.setVolumeName(volName)
+							for con in kdev.getConnections():
+								#Adding volume label to last connection event for device
+								if "connect" in con.connectionType.lower() and "last" in con.connectionType.lower() and con.volumeLabel == "":
+									con.voluemName = volName
 	except RegistryKeyNotFoundException:
 		print(f"Key not found: {swdkhypath} - parsing skipped")
 
@@ -903,7 +998,7 @@ if __name__ == "__main__":
 									if isBitLockerVbr(hexvbr):
 										vfs = vfs + " (BitLocker)"
 										volguid=getGuidFromVbr(hexvbr)
-
+										
 									#Only USB connection EID 1006 events log the VBR, not disconnection events
 									connect=True
 								except:
@@ -918,7 +1013,7 @@ if __name__ == "__main__":
 								partStyle = "GPT"
 							else:
 								partStyle = ""
-								
+							
 							#Matching this event info with Registry info for this device
 							for d in devices:
 								if (sn == d.iSerialNumber) or (parent_sn == d.iSerialNumber):
@@ -933,26 +1028,30 @@ if __name__ == "__main__":
 									if connect:
 										for c in d.getConnections():
 											#Checking if event within 2 secs has already been found & recorded
-											if (timesInRange(isoETime, c.time, 2)) and c.connectionType == "Connect":
+											if (timesInRange(isoETime, c.time, 2)) and "connect" in c.connectionType.lower():
 												exists=True
-												if dc.volumeSerial == "":
-													dc.volumeSerial = vsn
-												if dc.volumeGUID == "":
-													dc.volumeGUID == volguid
-												if dc.filesystem == "":
-													dc.filesystem = vfs
-												if dc.formatMethod == "":
-													dc.formatMethod = vfm
-												if dc.partStyle == "":
-													dc.partStyle = partStyle
+												if c.volumeSerial == "":
+													c.volumeSerial = vsn
+												if len(volguid) == 36:
+													if c.volumeGUID == "":
+														c.volumeGUID == volguid + " (VBR)"
+													else:
+														c.volumeGUID += " | " + volguid + " (VBR)"
+												if c.filesystem == "":
+													c.filesystem = vfs
+												if c.formatMethod == "":
+													c.formatMethod = vfm
+												if c.partStyle == "":
+													c.partStyle = partStyle
 												break
-
+										#Adding new connection info
 										if not exists:
 											dc = DeviceConnection()
 											dc.time = isoETime
 											dc.connectionType = "Connect"
 											dc.volumeSerial = vsn
-											dc.volumeGUID = volguid
+											if len(volguid) == 36:
+												dc.volumeGUID = volguid + " (VBR)"
 											dc.filesystem = vfs
 											dc.formatMethod = vfm
 											dc.partStyle = partStyle
@@ -960,7 +1059,7 @@ if __name__ == "__main__":
 									if disconnect:
 										for c in d.getConnections():
 											#Checking if event within 2 secs has already been found & recorded
-											if (timesInRange(isoETime, c.time, 2)) and c.connectionType == "Disconnect":
+											if (timesInRange(isoETime, c.time, 2)) and "Disconnect" in c.connectionType:
 												exists=True
 												if dc.ejected == "":
 													dc.ejected = safeEject
@@ -1143,6 +1242,11 @@ if __name__ == "__main__":
 						d.addConnection(dc)
 						break
 				for con in kdv.getConnections():
+					#Adding volume label to last connection event for device with that drive letter
+					if "connect" in con.connectionType.lower() and "last" in con.connectionType.lower() and con.driveLetter == kdletter:
+						con.volumeLabel = kvname
+
+					#Adding drive letter and volume label if connection time within two seconds of key last modified time
 					if (timesInRange(con.time, klwtime, 2)):
 						if kdv.lastDriveLetter == "":
 							kdv.setLastDriveLetter(kdletter)
@@ -1170,6 +1274,7 @@ if __name__ == "__main__":
 			for f in os.listdir(currusrlnkhydir):
 				if f.endswith(".lnk"):
 					fpath=currusrlnkhydir+f
+					
 					try:
 						try:
 							result = subprocess.run(
@@ -1183,7 +1288,7 @@ if __name__ == "__main__":
 							data = ""
 						
 						if "DRIVE_REMOVABLE" in data:
-							fmtime = datetime.fromtimestamp(int(os.path.getctime(fpath))).replace(tzinfo=timezone.utc).isoformat()
+							fmtime = datetime.fromtimestamp(int(os.path.getmtime(fpath))).replace(tzinfo=timezone.utc).isoformat()
 							
 							for l in data.split('\n'):
 								if "drive_serial_number" in l:
@@ -1197,25 +1302,49 @@ if __name__ == "__main__":
 									vals = l.split(':')
 									if len(vals) > 1:
 										ldl = vals[1].replace("\"", "").replace(" ", "").replace(",", "")
+								if "volume_label" in l:
+									vals = l.split(':')
+									if len(vals) > 1:
+										vlbl = vals[1].replace("\"", "").replace(" ", "").replace(",", "")
 							
 							#Matching this event info with other connection info for the same device (match on VSN)
 							for d in devices:
-								closestconntime = ""
-								closestconnsecs = datetime.fromisoformat(d.firstConnected).timestamp()
-								
+								#Collating VSNs for each iSerialNumber
+								vsns = ""
 								for c in d.getConnections():
-									#Match on device volume serial number
-									if c.volumeSerial == lsn:
-										#Find connection event closest to last modified time of LNK file (when path was last updated) but after connection time (>0)
-										diffsecs = datetimeDiff(c.time, fmtime)
-										if diffsecs > 0 and diffsecs < closestconnsecs:
-											closestconntime = c.time
-											
-								#Adding info to connection if not already populated
-								for c in d.getConnections():
-									if c.time == closestconntime and c.volumeSerial == lsn:
-										if c.driveLetter == "" and ldl != "":
-											c.driveLetter = ldl+":\\"   
+									if c.volumeSerial not in vsns:
+										vsns += c.volumeSerial + " "
+
+								#Matching device on VSN
+								if lsn in vsns:
+									#Find connection event closest to last modified time of LNK file (when path was last updated) but after connection time (>0)
+									seshtime = 0
+									conntime = ""
+									for con in d.getConnections():
+										if "connect" in con.connectionType.lower() and datetimeDiff(con.time, fmtime) > 0:
+											#Find disconnect event closest after this
+											conntime = con.time
+											for dcon in d.getConnections():
+												if "disconnect" in dcon.connectionType.lower() and datetimeDiff(fmtime, dcon.time) > 0:
+													diff = datetimeDiff(con.time, dcon.time)
+													if diff > seshtime:
+														seshtime = diff
+											break
+
+									#diffsecs = datetimeDiff(con.time, fmtime)
+									#if diffsecs < seshtime:
+										#File accessed during USB connect times		
+																		
+									#Adding info to connection if not already populated
+									for c in d.getConnections():
+										if c.time == conntime:
+											if c.driveLetter == "" and ldl != "":
+												c.driveLetter = ldl+":\\" 
+											if c.volumeSerial == "" and lsn != "":
+												c.volumeSerial = lsn+":\\"
+											if c.volumeLabel == "" and vlbl != "":
+												c.volumeLabel = vlbl+":\\"
+											  
 					except Exception:
 						#empty value
 						pass
