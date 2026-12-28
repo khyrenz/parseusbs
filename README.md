@@ -1,11 +1,11 @@
 # parseusbs
-parseUSBs version 2.1
+parseUSBs version 2.2
 Parses USB connection artifacts from a mounted Windows volume or offline Registry hives  
 
 Registry parser, to extract USB connection artefacts from SYSTEM, SOFTWARE, and NTUSER.dat hives as well as custom event logs and LNK files (only to get drive letters) if running against a mounted Windows volume or mounted KAPE triage image of a Windows system  
 
 Author: Kathryn Hedley, khedley@khyrenz.com  
-Copyright 2026 Kathryn Hedley, Khyrenz Ltd  
+Copyright 2027 Kathryn Hedley, Khyrenz Ltd  
 
 ### Dependencies
 > **pip3 install regipy python-evtx LnkParse3**
@@ -31,6 +31,7 @@ Runs in Python3 using the following libraries:
 **Parses the following Event Logs:**  
 >  Event ID 1006 in Microsoft-Windows-Partition%4Diagnostic.evtx  
 >  Event ID 1001 in Microsoft-Windows-Storsvc%4Diagnostic.evtx  
+>  Event ID 505 in Microsoft-Windows-Storage-Storport%4Operational.evtx
 
 **Parses all user account's LNK files, to extract drive letters for objects opened when a USB with a matching VSN was connected** 
 
@@ -66,7 +67,9 @@ Options:
 >
 >	-o    \<csv|keyval\>		: Output to either CSV or key-value pair format. Default is key-value pairs. Note: outputs two CSV files - usb-info.csv & usb-timeline.csv   
 >
-> 	-d    \<output dir\>			: Define output folder if \'-o csv\' is used. Default is in same folder as the script') 
+> 	-d    \<output dir\>		: Define output folder if \'-o csv\' is used. Default is in same folder as the script') 
+>
+> NOTE: using the CSV output option will output more data than the key-value pair output option'
 
 **Example Usage:**  
 >    python3 parseUSBs.py -s SYSTEM -w SOFTWARE -u NTUSER1.DAT -u NTUSER2.DAT 
